@@ -1,0 +1,124 @@
+from rdkit import Chem
+from rdkit.Chem import AllChem, Descriptors
+from rdkit.Chem.Draw import IPythonConsole
+from rdkit.Chem.Descriptors import ExactMolWt
+from rdkit.Chem.Descriptors import HeavyAtomMolWt
+import cirpy
+from rdkit.Chem.Draw import SimilarityMaps
+from rdkit.Chem import rdFingerprintGenerator
+import pandas as pd
+import matplotlib.pyplot as plt
+
+import tensorflow
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+import pandas as pd
+from tensorflow.keras import layers
+import matplotlib.pyplot as plt 
+from tensorflow.keras import Sequential
+from tensorflow.keras.layers import Dense 
+from tensorflow.keras.losses import SparseCategoricalCrossentropy
+from sklearn.preprocessing import StandardScaler
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+#extracting chemical descriptors from rdkit
+def exact_molwt(molecule):
+  smiles= cirpy.resolve (molecule, "smiles")
+  exact_molwt= ExactMolWt(Chem.MolFromSmiles(smiles))
+  return exact_molwt
+
+def heavy_atomwt(molecule):
+  smiles= cirpy.resolve (molecule, "smiles")
+  heavy_atomwt= Descriptors.HeavyAtomMolWt(Chem.MolFromSmiles(smiles))
+  return heavy_atomwt
+
+def num_valence_electrons(molecule):
+  smiles= cirpy.resolve (molecule, "smiles")
+  num_valence_electrons= Descriptors.NumValenceElectrons(Chem.MolFromSmiles(smiles))
+  return num_valence_electrons
+
+def num_rad_electrons(molecule):
+  smiles= cirpy.resolve (molecule, "smiles")
+  num_rad_electrons=Descriptors.NumRadicalElectrons(Chem.MolFromSmiles(smiles))
+  return num_rad_electrons
+
+def num_h_acceptors(molecule):
+  smiles= cirpy.resolve (molecule, "smiles")
+  num_h_acceptors=Descriptors.NumHAcceptors(Chem.MolFromSmiles(smiles))
+  return num_h_acceptors
+
+def num_h_donors(molecule):
+  smiles= cirpy.resolve (molecule, "smiles")
+  num_h_donors=Descriptors.NumHDonors(Chem.MolFromSmiles(smiles))
+  return num_h_donors
+
+
+data = {'Compound': ['1,3,5-benzenetricarboxylic acid', 
+                     '2-nitro-1,3,5-benzenetricarboxylic acid', 
+                     '2-methoxy-1,3,5-benzenetricarboxylic acid', 
+                     '2-amino-1,3,5-benzenetricarboxylic acid',
+                     '2,4-diamino-1,3,5-benzenetricarboxylic acid',
+                     '2-acetamido-1,3,5-benzenetricarboxylic acid',
+                     '1,3,5-pyridinetricarboxylic acid',
+                     '2-bromo-1,3,5-benzenetricarboxylic acid', 
+                     'Ethene',
+                     'dichloroethane', 
+                     'tetramethylethene', 
+                     'cyclohexane', 
+                     'cyclopentene', 
+                     'Norbornene', 'Styrene', 'Indene', 'Isoprene', 'Cyclohexenone', 'Diphenylacetylene',
+                     'Dimethyldiazene', 'Benzene', 'Naphthalene', 'Azulene'],
+        'Triplet State Energy': [25614.179893923, 18613.9021835627, 24449.3968758949,
+                                 21132.428938457, 25063.2015626422, 21703.713813109, 
+                                 23443.0517307, 23375.3554044126, 39420.111026644, 73.3, 75.8, 68.0, 79.4, 
+                                 72.3, 60.8, 64.1, 60, 81.2, 62.7,
+                                 55.5, 83.6, 60.5, 39.0]}
+
+
+df = pd.DataFrame(data)
+
+print(df)
+
+df['Triplet State Energy']
+#extract_descriptors('1,3,5-benzenetricarboxylic acid')
+df['Molecular Weight'] = [exact_molwt(compound) for compound in df['Compound']]
+df['Heavy Atom Molecular Weight'] = [heavy_atomwt(compound) for compound in df['Compound']]
+df['Number of Valence Electrons'] = [num_valence_electrons(compound) for compound in df['Compound']]
+df['Number of Radical Electrons'] = [num_rad_electrons(compound) for compound in df['Compound']]
+df['Number of Hydrogen Acceptors'] = [num_h_acceptors(compound) for compound in df['Compound']]
+df['Number of Hydrogen Donors'] = [num_h_donors(compound) for compound in df['Compound']]
+df
+
+
+x_train=df.iloc[0:17, 2:8]
+x_val=df.iloc[18:23, 2:8]
+y_train = df.iloc[0:17, 1 ]
+y_val=df.iloc[18:23, 1]
+print (x_train, y_train)
+
+
+model = Sequential([
+    Dense(64, activation="relu", input_shape=(x_train.shape[1],)),
+    Dense(32, activation="relu"),
+    Dense(16, activation="relu"),
+    Dense(1)
+])
+
+model.compile(
+    optimizer="adam",
+    loss="mse",
+    metrics=["mae"]
+)
+
+model.fit(
+    x_train,
+    y_train,
+    validation_data=(x_val, y_val),
+    epochs=100,
+    batch_size=8
+)
+
+y_pred = model.predict(x_val).flatten()
+print (y_val, y_pred)
+
